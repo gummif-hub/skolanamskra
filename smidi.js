@@ -41,5 +41,5 @@ function buildPub(grunn,akv){
   const forg={}; Object.entries(akv.forgangur||{}).forEach(([k,v])=>{if(Object.keys(v).length)forg[k]=v});
   const namskrar=grunn.namskrar.map(n=>{const t=txtOf(akv,n);return {id:n.id,argangur:n.argangur,heiti:n.heiti,breytt:!!(akv.texti||{})[n.id],svid:n.svid,prim:PRIM.test(n.heiti),vidf:t.vidf,kh:t.kh,kf:t.kf,gogn:t.gogn,mat:t.mat}});
   return {samsett:SAMSETT,n10:NAMSMAT10,fyrirvari:akv.stillingar.fyrirvari!==false,stillingar:{skoli:akv.stillingar.skoli,skolaar:akv.stillingar.skolaar,merki:akv.stillingar.merki},
-    namsmat:akv.stillingar.namsmat||'',dags:(d=>`${d.getDate()}.${d.getMonth()+1}.${d.getFullYear()}`)(new Date(akv.breytt||Date.now())),drog:nStad<totKeys(grunn),svid,forg,namskrar};
+    namsmat:akv.stillingar.namsmat||'',dags:(d=>`${d.getDate()}.${d.getMonth()+1}.${d.getFullYear()}`)(new Date(akv.breytt||Date.now())),drog:nStad<totKeys(grunn),svid,forg,namskrar,isat:grunn.isat?(i=>{const t=txtOf(akv,i);return Object.assign({},i,{vidf:t.vidf,kh:t.kh,kf:t.kf,gogn:t.gogn,mat:t.mat,breytt:!!(akv.texti||{}).isat})})(grunn.isat):null};
 }

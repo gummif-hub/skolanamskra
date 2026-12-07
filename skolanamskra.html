@@ -79,7 +79,7 @@ function header(){
   document.getElementById('ft').innerHTML=`Útgáfa ${esc(G.dags)}${G.drog?' · <span class="draft">Drög – forgangsröðun ekki að fullu staðfest</span>':''}<br>Byggt á aðalnámskrá grunnskóla og stuðningsefni Miðstöðvar menntunar og skólaþjónustu (MMS). Hæfniviðmið í heild: <a href="https://www.adalnamskra.is/grunnskoli" target="_blank" rel="noopener">adalnamskra.is</a>.`;
 }
 function tabs(){
-  const T=[['arg','Eftir árgangi']];
+  const T=[['arg','Eftir árgangi']].concat(G.isat?[['isat','Íslenska sem annað tungumál']]:[]);
   const el=document.getElementById('tabs'); if(T.length<2){el.style.display='none';return}
   el.innerHTML=T.map(([k,l])=>`<button class="${st.tab===k?'on':''}" onclick="go('${k}')">${l}</button>`).join('');
 }
@@ -111,10 +111,18 @@ function ritForm(n){const f=(k,l,v,r)=>`<label>${l}</label><textarea data-k="${k
    <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="laga p" style="float:none" onclick="ritVista('${n.id}')">Vista</button><button class="laga" style="float:none" onclick="st.rit=null;render()">Hætta við</button>${n.breytt?`<button class="laga" style="float:none" onclick="ritEndurstilla('${n.id}')">Endurstilla í texta kennara</button>`:''}</div></div>`}
 function ritVista(id){const v={};document.querySelectorAll('.rit textarea').forEach(t=>v[t.dataset.k]=t.value);
   parent.postMessage({skolanamskraTexti:Object.assign({id},v)},'*');
-  const n=G.namskrar.find(x=>x.id===id);const L=x=>x.split('\n').map(y=>y.trim()).filter(Boolean);
+  const n=G.namskrar.find(x=>x.id===id)||(G.isat&&G.isat.id===id?G.isat:null);const L=x=>x.split('\n').map(y=>y.trim()).filter(Boolean);
   Object.assign(n,{vidf:L(v.vidf),kh:v.kh,kf:v.kf,gogn:L(v.gogn),mat:v.mat,breytt:true});st.rit=null;render()}
 function ritEndurstilla(id){if(!confirm('Endurstilla í upphaflegan texta kennara?'))return;parent.postMessage({skolanamskraTexti:{id,endurstilla:true}},'*');st.rit=null}
-window.addEventListener('message',e=>{const d=e.data&&e.data.skolanamskraUppfaert;if(!d)return;const n=G.namskrar.find(x=>x.id===d.id);if(!n)return;Object.assign(n,{vidf:d.vidf,kh:d.kh,kf:d.kf,gogn:d.gogn,mat:d.mat,breytt:d.breytt});render()});
+window.addEventListener('message',e=>{const d=e.data&&e.data.skolanamskraUppfaert;if(!d)return;const n=G.namskrar.find(x=>x.id===d.id)||(G.isat&&G.isat.id===d.id?G.isat:null);if(!n)return;Object.assign(n,{vidf:d.vidf,kh:d.kh,kf:d.kf,gogn:d.gogn,mat:d.mat,breytt:d.breytt});render()});
+function vIsat(prt){const n=G.isat;if(!n)return '';const ed=RIT&&st.rit===n.id;
+  let h=prt?`<div class="argsida"><h2>${esc(n.heiti)}</h2>`:'';
+  h+=`<div class="card">${RIT&&!ed?`<button class="laga" onclick="st.rit='${n.id}';render()">Laga texta</button>`:''}<h3>${esc(n.heiti)}${RIT&&n.breytt?'<span class="brt">texta breytt</span>':''}</h3>
+   <div class="note">Fyrir nemendur með annað móðurmál en íslensku, í öllum árgöngum. Kennt af sérkennurum.</div>
+   ${n.markmid?`<h4>Markmið</h4><div>${esc(n.markmid)}</div>`:''}`;
+  if(ed) h+=ritForm(n); else {h+=txtBlk(n).replace('Inntak náms','Námsþættir'); if(n.lysing) h+=`<div style="margin-top:6px">${esc(n.lysing)}</div>`; h+=txtBlk2(n);}
+  h+=`<div class="note" style="margin-top:8px"><a href="https://www.adalnamskra.is/grunnskoli/kafli-19-islenska-2024" target="_blank" rel="noopener">Kafli 19 Íslenska í aðalnámskrá</a></div></div>`;
+  return h+(prt?'</div>':'');}
 function vArg(gArg){
   const g=gArg||st.arg;
   let h=gArg?`<div class="argsida"><h2>${g}. bekkur</h2>`:`<div class="pick">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button class="${n===g?'on':''}" onclick="go('arg',{arg:${n}})">${n}. bekkur</button>`).join('')}</div>`;
@@ -193,8 +201,8 @@ function reikna(){
   const m=s/w; document.getElementById('rnid').innerHTML=`Vegið meðaltal: <b>${m.toLocaleString('is-IS',{minimumFractionDigits:2,maximumFractionDigits:2})}</b> → lokaeinkunn <b style="font-size:20px">${Math.round(m)}</b>`+(['Íslenska','Stærðfræði','Enska'].includes(st.rsv)?(Math.round(m)>=7?'<div class="note">Með 7–10 í greininni má gera ráð fyrir hæfni til að hefja nám á öðru hæfniþrepi í framhaldsskóla.</div>':'<div class="note">Um tengsl við hæfniþrep framhaldsskóla fer samkvæmt kafla 9.5 í aðalnámskrá.</div>'):Math.round(m)>=7?'<div class="note">Hæfniviðmiðum hefur verið náð.</div>':'');
 }
 function render(){
-  if(PRT){document.getElementById('tabs').style.display='none';let h='';for(let g=1;g<=10;g++)h+=vArg(g);document.getElementById('view').innerHTML=h;document.title='Skólanámskrá '+G.stillingar.skoli+' '+G.stillingar.skolaar;setTimeout(()=>window.print(),400);return}
-  tabs();document.getElementById('view').innerHTML=vArg();}
+  if(PRT){document.getElementById('tabs').style.display='none';let h='';for(let g=1;g<=10;g++)h+=vArg(g);h+=vIsat(true);document.getElementById('view').innerHTML=h;document.title='Skólanámskrá '+G.stillingar.skoli+' '+G.stillingar.skolaar;setTimeout(()=>window.print(),400);return}
+  tabs();document.getElementById('view').innerHTML=st.tab==='isat'?vIsat():vArg();}
 async function start(){
   if(!G){
     try{

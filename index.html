@@ -576,7 +576,7 @@ async function pubHTML(ham){
 window.addEventListener('message',e=>{const d=e.data&&e.data.skolanamskraTexti;if(!d||!A)return;
   if(d.id==='__namsmat'){A.stillingar.namsmat=d.namsmat;save();return}
   if(d.endurstilla){delete A.texti[d.id]}else{A.texti[d.id]={vidf:d.vidf,kh:d.kh,kf:d.kf,gogn:d.gogn,mat:d.mat}}
-  save(); setTimeout(async()=>{const f=$('#pv');if(f&&e.source&&e.source.postMessage){const n=G.N.find(x=>x.id===d.id);if(n){const t=txtOf(A,n);e.source.postMessage({skolanamskraUppfaert:{id:d.id,vidf:t.vidf,kh:t.kh,kf:t.kf,gogn:t.gogn,mat:t.mat,breytt:!!A.texti[d.id]}},'*')}}},0)});
+  save(); setTimeout(async()=>{const f=$('#pv');if(f&&e.source&&e.source.postMessage){const n=G.N.find(x=>x.id===d.id)||(G.isat&&G.isat.id===d.id?G.isat:null);if(n){const t=txtOf(A,n);e.source.postMessage({skolanamskraUppfaert:{id:d.id,vidf:t.vidf,kh:t.kh,kf:t.kf,gogn:t.gogn,mat:t.mat,breytt:!!A.texti[d.id]}},'*')}}},0)});
 async function prentaSk(){const w=window.open('','_blank');if(!w)return alert('Leyfðu sprettiglugga til að prenta.');w.document.open();w.document.write(await pubHTML('prenta'));w.document.close()}
 function vSk(){
   const nStad=Object.values(A.stadfest).filter(Boolean).length;
