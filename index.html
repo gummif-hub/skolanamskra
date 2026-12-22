@@ -583,7 +583,7 @@ function vSk(){
   setTimeout(async()=>{const f=$('#pv');if(f)f.srcdoc=await pubHTML('rit')},0);
   return `<h2>Skólanámskrá – greinahluti</h2><p class="lead">Forskoðun á útgáfunni sem fer á heimasíðuna. Smelltu á <b>Laga texta</b> á hverju spjaldi til að breyta inntaki, kennsluháttum, námsgögnum og námsmati. Breytingar vistast strax og birtast á vefnum. Hnapparnir sjást aðeins hér, ekki á vefnum né í útgefnum skjölum. Hæfniviðmiðum og vægi er breytt í Forgangsröðun.</p>
   ${nStad<nKeys()?`<div class="warnbox">Forgangsröðun er staðfest fyrir ${nStad} greinasvið×stig. Útgáfan er merkt sem drög þar til forgangsröðun hefur verið staðfest.</div>`:''}
-  <div class="bar"><a class="b p" style="text-decoration:none" href="skolanamskra.html" target="_blank">Opna birta skólanámskrá</a><button class="b" onclick="dl()">Sækja sem HTML-skjal</button><button class="b" onclick="prentaSk()">Prenta / vista sem PDF</button><span class="muted">Útgefin skjöl innihalda alla árganga, án hnappa til breytinga.</span></div>
+  <div class="bar"><a class="b p" style="text-decoration:none" href="skolanamskra.html" target="_blank">Opna birta skólanámskrá</a><button class="b" onclick="dl()">Sækja sem HTML-skjal</button><button class="b" onclick="prentaSk()">Prenta / vista sem PDF</button>${GH.stjori?'<button class="b" onclick="heildSaekja()">Sækja heildarskólanámskrá (með almennum hluta)</button>':''}<span class="muted">Útgefin skjöl innihalda alla árganga, án hnappa til breytinga.</span></div>
   <iframe id="pv" title="Forskoðun skólanámskrár"></iframe>`;
 }
 async function dl(){const b=new Blob([await pubHTML()],{type:'text/html'});const u=URL.createObjectURL(b);const x=document.createElement('a');x.href=u;x.download=`skolanamskra-${A.stillingar.skolaar.replace(/[^0-9]+/g,'-')}.html`;x.click();setTimeout(()=>URL.revokeObjectURL(u),2000)}
@@ -663,7 +663,7 @@ async function almRender(){
   const tot=ALM_KAFLAR.reduce((a,x)=>a+almGap(almTxt(x)),0), yf=ALM_KAFLAR.filter(x=>(ALM.kaflar[x.id]||{}).yfirfarid).length;
   let grp='';
   m.innerHTML=`<h2>Almennur hluti skólanámskrár</h2><p class="lead">Kaflarnir sem aðalnámskrá (kafli 12.1) segir að skólanámskrá skuli innihalda, aðrir en þeir sem eiga heima í starfsáætlun ársins. Drög að texta eru sett inn; lagið þau til og búið svo til heildarskjal. Þessi hluti er vistaður sér og hefur ekki áhrif á aðra hluta tólsins.</p>
-  <div class="bar"><button class="b p" onclick="almDoc()">Búa til heildarskjal</button><span class="muted">${yf} af ${ALM_KAFLAR.length} köflum yfirfarnir · ${tot} reitir ⟨ ⟩ enn til útfyllingar</span></div>
+  <div class="bar"><button class="b p" onclick="almDoc()">Búa til heildarskjal</button><button class="b" onclick="heildOpna()">Opna heildarskólanámskrá (með greinahluta)</button><button class="b" onclick="heildSaekja()">Sækja heildarskólanámskrá sem HTML</button><span class="muted">${yf} af ${ALM_KAFLAR.length} köflum yfirfarnir · ${tot} reitir ⟨ ⟩ enn til útfyllingar</span></div>
   <div class="two" style="grid-template-columns:minmax(0,.42fr) minmax(0,1fr)">
    <div class="panel list" style="padding:10px 12px">${ALM_KAFLAR.map((x,i)=>{const s=ALM.kaflar[x.id]||{},g=almGap(almTxt(x));let h='';if(x.hopur&&grp!==x.hopur){grp=x.hopur;h+=`<div class="muted" style="margin:8px 0 2px;font-size:12px">${esc(x.hopur)}</div>`}
      return h+`<div style="padding:5px 6px;border-radius:6px;cursor:pointer;${x.id===almSel?'background:var(--accl)':''}" onclick="almSel='${x.id}';almRender()">${s.yfirfarid?'<span class="pill ok">✓</span>':g?`<span class="pill warn">${g}</span>`:'<span class="pill mut">·</span>'} ${esc(x.heiti)}${s.texti!=null?' <span class="muted" style="font-size:11px">(breytt)</span>':''}</div>`}).join('')}
@@ -713,6 +713,22 @@ function almHTML(word){
    <h2 style="border:0">Efnisyfirlit</h2><ul class="toc">${toc}</ul>${body}
    <p style="margin-top:30px;color:#5d6b70;font-size:9.5pt">Skólanámskrá þessi er unnin samkvæmt 29. gr. laga nr. 91/2008 um grunnskóla og kafla 12 í aðalnámskrá grunnskóla. Greinahluti skólanámskrárinnar${M.slod?`: ${esc(M.slod)}`:' er birtur á vef skólans'}.</p></body></html>`;
 }
+/* Heildarskólanámskrá: almennur hluti + greinahluti í einu HTML-skjali (aðeins skólastjóri) */
+async function heildHTML(){
+  if(!GH.stjori) throw new Error('Aðeins skólastjóri');
+  await almLoad();
+  if(!TPL) TPL=await (await fetch('skolanamskra.html?t='+Date.now(),{cache:'no-store'})).text();
+  const data=buildPub(G,A); data.stillingar.merki=await toDataURL(data.stillingar.merki||'merki.png');
+  const M=almMeta(), d=x=>x?(z=>`${z.getDate()}.${z.getMonth()+1}.${z.getFullYear()}`)(new Date(x+'T12:00')):'';
+  const kaflar=[];let n=0,sub=0;
+  ALM_KAFLAR.filter(k=>!k.hopur).forEach(k=>{n++;kaflar.push({id:k.id,nr:n,heiti:k.heiti,html:almMd(almTxt(k),M.slod)})});
+  const plans=ALM_KAFLAR.filter(k=>k.hopur);
+  if(plans.length){n++;plans.forEach((k,i)=>{sub++;kaflar.push({id:k.id,nr:n,sub,yfir:i?'':'Áætlanir',heiti:k.heiti,html:almMd(almTxt(k),M.slod)})})}
+  data.alm={titill:M.titill.replace(/\s*[–-]\s*almennur hluti\s*$/i,'').replace(/^(Skólanámskrá .*skól)i$/,'$1a'),gildir:M.gildir,skolarad:d(M.skolarad),skolanefnd:d(M.skolanefnd),kaflar,eydur:ALM_KAFLAR.reduce((a,k)=>a+almGap(almTxt(k)),0)};
+  return TPL.replace('let G = /*GOGN*/null;','window.HEILD=true;let G = '+JSON.stringify(data).replace(/</g,'\\u003c')+';');
+}
+async function heildOpna(){const w=window.open('','_blank');if(!w){alert('Leyfið sprettiglugga fyrir síðuna.');return}try{const h=await heildHTML();w.document.open();w.document.write(h);w.document.close()}catch(e){w.close();alert('Ekki tókst að búa til skjalið: '+e.message)}}
+async function heildSaekja(){try{almDl(`skolanamskra-heild-${A.stillingar.skolaar.replace(/[^0-9]+/g,'-')}.html`,await heildHTML(),'text/html')}catch(e){alert('Ekki tókst að búa til skjalið: '+e.message)}}
 function almDoc(){const w=window.open('','_blank');if(!w){alert('Leyfið sprettiglugga fyrir síðuna.');return}w.document.open();w.document.write(almHTML(false));w.document.close()}
 function almDl(name,data,type){const b=new Blob([data],{type});const x=document.createElement('a');x.href=URL.createObjectURL(b);x.download=name;document.body.appendChild(x);x.click();x.remove()}
 function almWord(){almDl('skolanamskra-almennur-hluti.doc','﻿'+almHTML(true),'application/msword')}
