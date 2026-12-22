@@ -82,7 +82,8 @@ let st={tab:'arg',arg:1,svid:null,cell:null,rsv:null};
 function header(){
   const s=G.stillingar;
   document.getElementById('hd').innerHTML=(s.merki?`<img src="${s.merki}" alt="Merki ${esc(s.skoli)}">`:'')+
-   `<div><h1>Skólanámskrá ${esc(s.skoli)} ${esc(s.skolaar)}</h1><p>Greinahluti: nám í hverjum árgangi og hverri grein, í samræmi við aðalnámskrá grunnskóla</p></div>`;
+   (HEILD?`<div><h1>${esc(G.alm.titill)} ${esc(G.alm.gildir||s.skolaar)}</h1><p>Almennur hluti og greinahluti: nám í hverjum árgangi og hverri grein, í samræmi við aðalnámskrá grunnskóla</p></div>`:
+   `<div><h1>Skólanámskrá ${esc(s.skoli)} ${esc(s.skolaar)}</h1><p>Greinahluti: nám í hverjum árgangi og hverri grein, í samræmi við aðalnámskrá grunnskóla</p></div>`);
   document.getElementById('ft').innerHTML=`Útgáfa ${esc(G.dags)}${G.drog?' · <span class="draft">Drög – forgangsröðun ekki að fullu staðfest</span>':''}<br>Byggt á aðalnámskrá grunnskóla og stuðningsefni Miðstöðvar menntunar og skólaþjónustu (MMS). Hæfniviðmið í heild: <a href="https://www.adalnamskra.is/grunnskoli" target="_blank" rel="noopener">adalnamskra.is</a>.`;
 }
 function tabs(){
@@ -104,7 +105,8 @@ function fvid(svid,g){
   sv.flokkar.forEach(f=>{const L=[];f.yfirheiti.forEach(y=>y.vidmid.forEach(v=>{if(v.stig===st_&&(G.forg[v.id]||{})[g]==='F')L.push([y.heiti,v.texti])}));if(L.length)out.push([f.heiti,L])});
   return out;
 }
-const HEILD=window.HEILD===true&&!!G&&!!G.alm, RIT=window.RITHAM===true, PRT=window.PRENTA===true||HEILD;
+const HEILD=window.HEILD===true&&!!G&&!!G.alm, RIT=window.RITHAM===true, PRT=window.PRENTA===true;
+if(HEILD){st.arg='alm';st.allt=false}
 function txtBlk(n){let h='';
   if(n.vidf.length) h+=`<h4>Inntak náms</h4>`+(n.vidf.length>1?`<ul>${n.vidf.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:`<div>${esc(n.vidf[0])}</div>`);
   return h}
@@ -132,7 +134,8 @@ function vIsat(prt){const n=G.isat;if(!n)return '';const ed=RIT&&st.rit===n.id;
   return h+(prt?'</div>':'');}
 function vArg(gArg){
   const g=gArg||st.arg;
-  let h=gArg?`<div class="argsida"><h2>${g}. bekkur</h2>`:`<div class="pick">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button class="${n===g?'on':''}" onclick="go('arg',{arg:${n}})">${n}. bekkur</button>`).join('')}</div>`;
+  let h=gArg?`<div class="argsida"><h2>${g}. bekkur</h2>`:`<div class="pick">${HEILD?`<button class="${g==='alm'?'on':''}" onclick="go('arg',{arg:'alm'})">Almennur hluti</button>`:''}${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button class="${n===g?'on':''}" onclick="go('arg',{arg:${n}})">${n}. bekkur</button>`).join('')}</div>`;
+  if(g==='alm') return h+vAlm();
   const N=G.namskrar.filter(n=>n.argangur===g);
   h+=`<div class="intro">Hér sést hvað nemendur í <b>${g}. bekk</b> læra í hverri grein, hvaða hæfniviðmið aðalnámskrár eru í forgangi, hvernig námið er metið og hvaða vægi flokkar hafa í vitnisburði ${endOf(g)===g?'við lok skólaárs':'við lok '+endOf(g)+'. bekkjar'}. Nánari námsáætlun fyrir hvert námstímabil er birt nemendum og foreldrum í upphafi tímabilsins.</div>`;
   if(!N.length) h+=`<div class="card">Námskrá fyrir ${g}. bekk er í vinnslu.</div>`;
@@ -207,6 +210,13 @@ function reikna(){
   let s=0,w=0; I.forEach(x=>{const v=Math.min(10,Math.max(4,Number(x.value)||4)); s+=v*Number(x.dataset.w); w+=Number(x.dataset.w)});
   const m=s/w; document.getElementById('rnid').innerHTML=`Vegið meðaltal: <b>${m.toLocaleString('is-IS',{minimumFractionDigits:2,maximumFractionDigits:2})}</b> → lokaeinkunn <b style="font-size:20px">${Math.round(m)}</b>`+(['Íslenska','Stærðfræði','Enska'].includes(st.rsv)?(Math.round(m)>=7?'<div class="note">Með 7–10 í greininni má gera ráð fyrir hæfni til að hefja nám á öðru hæfniþrepi í framhaldsskóla.</div>':'<div class="note">Um tengsl við hæfniþrep framhaldsskóla fer samkvæmt kafla 9.5 í aðalnámskrá.</div>'):Math.round(m)>=7?'<div class="note">Hæfniviðmiðum hefur verið náð.</div>':'');
 }
+function vAlm(){const A=G.alm;let toc='',body='';
+  A.kaflar.forEach(k=>{const nr=k.sub?k.nr+'.'+k.sub:k.nr+'.';if(k.yfir){toc+=`<li>${k.nr}. ${esc(k.yfir)}</li>`;body+=`<h2>${k.nr}. ${esc(k.yfir)}</h2>`}
+    toc+=`<li${k.sub?' style="margin-left:18px"':''}><a href="#alm-${k.id}" onclick="document.getElementById('alm-${k.id}').scrollIntoView({behavior:'smooth'});return false">${nr} ${esc(k.heiti)}</a></li>`;
+    body+=`<h2 id="alm-${k.id}"${k.sub?' class="h2s"':''}>${nr} ${esc(k.heiti)}</h2>${k.html}`});
+  return `<div class="heild"><div class="intro">Almennur hluti skólanámskrárinnar: stefna skólans, starfshættir og áætlanir. Gildir fyrir skólaárið ${esc(A.gildir)}.${A.skolarad?` Fjallað um í skólaráði ${esc(A.skolarad)}.`:''}${A.skolanefnd?` Staðfest af skólanefnd ${esc(A.skolanefnd)}.`:''} Veldu árgang hér að ofan til að sjá greinahlutann.</div>
+   <div class="card"><h3>Efnisyfirlit</h3><ul class="toc">${toc}</ul></div><div class="alm">${body}</div>
+   <div class="hbar" style="position:static"><button onclick="st.allt=true;render()">Prenta / vista alla skólanámskrána sem PDF</button></div></div>`}
 function vHeild(){const A=G.alm;let n=0,toc='',body='';
   A.kaflar.forEach(k=>{n=Math.max(n,k.nr);if(k.yfir)toc+=`<li>${k.nr}. ${esc(k.yfir)}</li>`;toc+=`<li${k.sub?' style="margin-left:18px"':''}><a href="#alm-${k.id}">${k.sub?k.nr+'.'+k.sub:k.nr+'.'} ${esc(k.heiti)}</a></li>`;
     body+=(k.yfir?`<h2>${k.nr}. ${esc(k.yfir)}</h2>`:'')+`<h2 id="alm-${k.id}"${k.sub?' class="h2s"':''}>${k.sub?k.nr+'.'+k.sub:k.nr+'.'} ${esc(k.heiti)}</h2>${k.html}`});
@@ -214,14 +224,16 @@ function vHeild(){const A=G.alm;let n=0,toc='',body='';
   toc+=`<li><a href="#greinahluti">${gn}. Greinahluti – nám í hverjum árgangi</a></li>`+[1,2,3,4,5,6,7,8,9,10].map(g=>`<li style="margin-left:18px"><a href="#arg-${g}">${gn}.${g} ${g}. bekkur</a></li>`).join('')+(G.isat?`<li style="margin-left:18px"><a href="#arg-isat">${gn}.11 ${esc(G.isat.heiti)}</a></li>`:'');
   let gr='';for(let g=1;g<=10;g++)gr+=`<div id="arg-${g}">${vArg(g).replace(`<h2>${g}. bekkur</h2>`,`<h2>${gn}.${g} ${g}. bekkur</h2>`)}</div>`;
   if(G.isat)gr+=`<div id="arg-isat">${vIsat(true).replace(/<h2>/,`<h2>${gn}.11 `)}</div>`;
-  return `<div class="heild"><div class="hbar"><button onclick="print()">Prenta / vista sem PDF</button><span>Heildarskólanámskrá: almennur hluti og greinahluti í einu skjali.</span>${A.eydur?`<span style="color:var(--warn)">${A.eydur} reitir ⟨ ⟩ eru enn gulmerktir</span>`:''}</div>
+  return `<div class="heild">
    <div class="fors">${G.stillingar.merki?`<img src="${G.stillingar.merki}" alt="">`:''}<h1>${esc(A.titill)}</h1><p>Gildir fyrir skólaárið ${esc(A.gildir)}</p>${A.skolarad?`<p>Fjallað um í skólaráði ${esc(A.skolarad)}</p>`:''}${A.skolanefnd?`<p>Staðfest af skólanefnd ${esc(A.skolanefnd)}</p>`:''}<p>Útgáfa ${esc(G.dags)}${G.drog?' · <span class="draft">Drög – forgangsröðun ekki að fullu staðfest</span>':''}</p></div>
    <div class="tocs"><h2 class="hl" style="border:0;break-before:auto">Efnisyfirlit</h2><ul class="toc">${toc}</ul></div>
    <h2 class="hl" style="break-before:page">Almennur hluti</h2><div class="alm">${body}</div>
    <h2 class="hl" id="greinahluti">${gn}. Greinahluti – nám í hverjum árgangi</h2>${gr}
    <p class="note" style="margin-top:30px">Skólanámskrá þessi er unnin samkvæmt 29. gr. laga nr. 91/2008 um grunnskóla og kafla 12 í aðalnámskrá grunnskóla.</p></div>`}
 function render(){
-  if(HEILD){document.getElementById('tabs').style.display='none';document.getElementById('hd').style.display='none';document.getElementById('view').innerHTML=vHeild();document.title=G.alm.titill+' '+G.stillingar.skolaar;return}
+  if(HEILD&&st.allt){document.getElementById('tabs').style.display='none';document.getElementById('hd').style.display='none';document.getElementById('view').innerHTML=vHeild();
+    setTimeout(()=>{window.print();st.allt=false;document.getElementById('hd').style.display='';document.getElementById('tabs').style.display='';render()},400);return}
+  if(HEILD) document.title=G.alm.titill+' '+G.stillingar.skolaar;
   if(PRT){document.getElementById('tabs').style.display='none';let h='';for(let g=1;g<=10;g++)h+=vArg(g);h+=vIsat(true);document.getElementById('view').innerHTML=h;document.title='Skólanámskrá '+G.stillingar.skoli+' '+G.stillingar.skolaar;setTimeout(()=>window.print(),400);return}
   tabs();document.getElementById('view').innerHTML=st.tab==='isat'?vIsat():vArg();}
 async function start(){

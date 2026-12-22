@@ -725,6 +725,7 @@ async function heildHTML(){
   const plans=ALM_KAFLAR.filter(k=>k.hopur);
   if(plans.length){n++;plans.forEach((k,i)=>{sub++;kaflar.push({id:k.id,nr:n,sub,yfir:i?'':'Áætlanir',heiti:k.heiti,html:almMd(almTxt(k),M.slod)})})}
   data.alm={titill:M.titill.replace(/\s*[–-]\s*almennur hluti\s*$/i,'').replace(/^(Skólanámskrá .*skól)i$/,'$1a'),gildir:M.gildir,skolarad:d(M.skolarad),skolanefnd:d(M.skolanefnd),kaflar,eydur:ALM_KAFLAR.reduce((a,k)=>a+almGap(almTxt(k)),0)};
+  data.drog=false;
   return TPL.replace('let G = /*GOGN*/null;','window.HEILD=true;let G = '+JSON.stringify(data).replace(/</g,'\\u003c')+';');
 }
 async function heildOpna(){const w=window.open('','_blank');if(!w){alert('Leyfið sprettiglugga fyrir síðuna.');return}try{const h=await heildHTML();w.document.open();w.document.write(h);w.document.close()}catch(e){w.close();alert('Ekki tókst að búa til skjalið: '+e.message)}}
